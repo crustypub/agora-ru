@@ -5,12 +5,6 @@ use uuid::Uuid;
 use validator::Validate;
 
 #[derive(Debug, Deserialize, Serialize)]
-pub enum PostRatingMode {
-    Increment,
-    Decrement,
-}
-
-#[derive(Debug, Deserialize, Serialize)]
 pub enum PostRatingOperationType {
     Add,
     Remove,
@@ -22,26 +16,11 @@ pub struct Post {
     pub author: Json<Author>,
     pub title: String,
     pub content: String,
-    pub rating_plus: Vec<Uuid>,
-    pub rating_minus: Vec<Uuid>,
-    pub comments_count: i32,
-    pub created_at: i64,
-    pub updated_at: i64,
-}
-
-#[derive(Debug, FromRow, Serialize)]
-pub struct PostResponse {
-    pub id: Uuid,
-    pub author: Json<Author>,
-    pub title: String,
-    pub content: String,
-    pub rating_plus: usize,
-    pub rating_minus: usize,
-    pub comments_count: i32,
-    pub created_at: i64,
-    pub updated_at: i64,
+    pub likes_count: i64,
     pub is_liked: bool,
-    pub is_disliked: bool,
+    pub comments_count: i32,
+    pub created_at: i64,
+    pub updated_at: i64,
 }
 
 #[derive(Debug, FromRow, Serialize)]
@@ -50,8 +29,6 @@ pub struct CreatePost {
     pub author: Uuid,
     pub title: String,
     pub content: String,
-    pub rating_plus: Vec<Uuid>,
-    pub rating_minus: Vec<Uuid>,
     pub comments_count: i32,
     pub created_at: i64,
     pub updated_at: i64,
@@ -96,6 +73,5 @@ pub struct CreatePostRequest {
 #[derive(Debug, Deserialize, Validate)]
 pub struct PostRatingRequest {
     pub post_id: Uuid,
-    pub mode: PostRatingMode,
     pub operation_type: PostRatingOperationType,
 }

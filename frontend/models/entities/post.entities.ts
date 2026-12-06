@@ -12,12 +12,8 @@ export interface IPostResponseItem {
     comments_count: number,
     title: string,
     content: string,
-    rating_minus: number,
-    rating_plus: number,
+    likes_count: number,
     created_at: number,
     updated_at: number,
     is_liked: boolean,
-    is_disliked: boolean,
 }
-
-export type PostRatingUpdateMode = 'Increment' | 'Decrement';

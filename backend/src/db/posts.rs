@@ -6,12 +6,19 @@ pub async fn get_posts_paginated(
     pool: &PgPool,
     limit: i64,
     offset: i64,
+    user_id: Option<Uuid>,
 ) -> Result<(Vec<Post>, i64), sqlx::Error> {
+    // shortcut: COUNT/EXISTS на каждый пост; при росте ленты — likes_count с триггером.
     let posts = sqlx::query_as::<_, Post>(
         r#"
         SELECT
             p.id, p.title, p.content,
-            p.rating_plus, p.rating_minus, p.comments_count,
+            (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS likes_count,
+            EXISTS (
+                SELECT 1 FROM post_likes pl
+                WHERE pl.post_id = p.id AND pl.user_id = $3
+            ) AS is_liked,
+            p.comments_count,
             p.created_at, p.updated_at,
             json_build_object(
                 'id', u.id,
@@ -28,6 +35,7 @@ pub async fn get_posts_paginated(
     )
     .bind(limit)
     .bind(offset)
+    .bind(user_id)
     .fetch_all(pool)
     .await?;
 
@@ -53,8 +61,6 @@ pub async fn create_post(
             author,
             title,
             content,
-            rating_plus,
-            rating_minus,
             comments_count,
             created_at,
             updated_at
@@ -67,88 +73,32 @@ pub async fn create_post(
     .await
 }
 
-pub async fn add_post_rating_like(
+pub async fn add_post_like(
     pool: &PgPool,
     post_id: Uuid,
     user_id: Uuid,
-) -> Result<u64, sqlx::Error> {
-    let res = sqlx::query(
-        r#"
-        UPDATE posts
-        SET
-            rating_plus = array_append(array_remove(rating_plus, $1), $1),
-            rating_minus = array_remove(rating_minus, $1)
-        WHERE id = $2
-        "#,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO post_likes (post_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
     )
-    .bind(user_id)
     .bind(post_id)
+    .bind(user_id)
     .execute(pool)
     .await?;
 
-    Ok(res.rows_affected())
+    Ok(())
 }
 
-pub async fn add_post_rating_dislike(
+pub async fn remove_post_like(
     pool: &PgPool,
     post_id: Uuid,
     user_id: Uuid,
-) -> Result<u64, sqlx::Error> {
-    let res = sqlx::query(
-        r#"
-        UPDATE posts
-        SET
-            rating_minus = array_append(array_remove(rating_minus, $1), $1),
-            rating_plus = array_remove(rating_plus, $1)
-        WHERE id = $2
-        "#,
-    )
-    .bind(user_id)
-    .bind(post_id)
-    .execute(pool)
-    .await?;
+) -> Result<(), sqlx::Error> {
+    sqlx::query("DELETE FROM post_likes WHERE post_id = $1 AND user_id = $2")
+        .bind(post_id)
+        .bind(user_id)
+        .execute(pool)
+        .await?;
 
-    Ok(res.rows_affected())
-}
-
-pub async fn remove_post_rating_like(
-    pool: &PgPool,
-    post_id: Uuid,
-    user_id: Uuid,
-) -> Result<u64, sqlx::Error> {
-    let res = sqlx::query(
-        r#"
-        UPDATE posts
-        SET
-            rating_plus = array_remove(rating_plus, $1)
-        WHERE id = $2
-        "#,
-    )
-    .bind(user_id)
-    .bind(post_id)
-    .execute(pool)
-    .await?;
-
-    Ok(res.rows_affected())
-}
-
-pub async fn remove_post_rating_dislike(
-    pool: &PgPool,
-    post_id: Uuid,
-    user_id: Uuid,
-) -> Result<u64, sqlx::Error> {
-    let res = sqlx::query(
-        r#"
-        UPDATE posts
-        SET
-            rating_minus = array_remove(rating_minus, $1)
-        WHERE id = $2
-        "#,
-    )
-    .bind(user_id)
-    .bind(post_id)
-    .execute(pool)
-    .await?;
-
-    Ok(res.rows_affected())
+    Ok(())
 }

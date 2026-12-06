@@ -23,12 +23,9 @@
                     <div class="post-footer__action-btns">
                         <UButton icon="material-symbols:mode-comment-outline-rounded" size="xs" color="neutral"
                             variant="ghost">{{ Number(postData?.comments_count) || 0 }}</UButton>
-                        <UButton icon="material-symbols:remove" size="xs" color="red" :variant="postData?.is_disliked ? 'subtle' : 'ghost'"
-                            @click="() => updatePostRating('Decrement', postData.is_disliked, postData.id)">{{
-                                Number(postData?.rating_minus) || 0 }}</UButton>
-                        <UButton icon="material-symbols:add" size="xs" color="green" :variant="postData?.is_liked ? 'subtle' : 'ghost'"
-                            @click="() => updatePostRating('Increment', postData.is_liked, postData.id)">{{
-                                Number(postData?.rating_plus) || 0 }}</UButton>
+                        <UButton icon="material-symbols:favorite" size="xs" color="red" :variant="postData?.is_liked ? 'subtle' : 'ghost'"
+                            @click="() => updatePostLike(postData.id)">{{
+                                Number(postData?.likes_count) || 0 }}</UButton>
                     </div>
                 </div>
             </div>
@@ -38,7 +35,7 @@
 <script setup lang="ts">
 import { useApiCall } from '~/composables/useApi';
 import { postFormatDateTime } from '~/helpers/common';
-import type { IPostResponseItem, PostRatingUpdateMode } from '~/models/entities/post.entities';
+import type { IPostResponseItem } from '~/models/entities/post.entities';
 
 interface IProps {
     data: IPostResponseItem
@@ -48,38 +45,23 @@ const { data } = defineProps<IProps>();
 
 const postData = ref<IPostResponseItem>(data);
 
-const updatePostRating = async function (mode: PostRatingUpdateMode, isClicked: boolean, postId: string) {
+const updatePostLike = async function (postId: string) {
     const postDataSnapshot: IPostResponseItem = { ...postData.value };
+    const isLiked = postData.value.is_liked;
+
     try {
-
-        const requestData = {
-            post_id: postId,
-            mode: mode,
-            operation_type: isClicked ? 'Remove' : 'Add'
-        }
-        if (mode === 'Increment') {
-            postData.value = {
-                ...postData.value,
-                is_liked: !postData.value.is_liked,
-                is_disliked: false,
-                rating_plus: isClicked ? postData.value.rating_plus - 1 : postData.value.rating_plus + 1,
-                rating_minus: postData.value.is_disliked ? postData.value.rating_minus - 1 : postData.value.rating_minus,
-            }
-        }
-
-        else if (mode === 'Decrement') {
-            postData.value = {
-                ...postData.value,
-                is_liked: false,
-                is_disliked: !postData.value.is_disliked,
-                rating_plus: postData.value.is_liked ? postData.value.rating_plus - 1 : postData.value.rating_plus,
-                rating_minus: isClicked ? postData.value.rating_minus - 1 : postData.value.rating_minus + 1,
-            }
+        postData.value = {
+            ...postData.value,
+            is_liked: !isLiked,
+            likes_count: postData.value.likes_count + (isLiked ? -1 : 1),
         }
 
         await useApiCall('/api/post_rating', {
             method: 'POST',
-            body: requestData,
+            body: {
+                post_id: postId,
+                operation_type: isLiked ? 'Remove' : 'Add',
+            },
         })
     } catch (e) {
         postData.value = postDataSnapshot
