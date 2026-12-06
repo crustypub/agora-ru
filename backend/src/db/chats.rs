@@ -56,8 +56,8 @@ pub async fn get_user_rooms(
             r.name,
             r.description,
             r.direct_key,
-            EXTRACT(EPOCH FROM r.created_at)::BIGINT as created_at,
-            EXTRACT(EPOCH FROM r.updated_at)::BIGINT as updated_at,
+            r.created_at,
+            r.updated_at,
             (
                 SELECT COUNT(*)
                 FROM messages m
@@ -76,7 +76,7 @@ pub async fn get_user_rooms(
                     'room_id', m.room_id,
                     'sender_id', m.sender_id,
                     'content', m.content,
-                    'created_at', EXTRACT(EPOCH FROM m.created_at)::BIGINT,
+                    'created_at', m.created_at,
                     'author', json_build_object(
                         'id', u.id,
                         'username', u.username,
@@ -111,7 +111,7 @@ pub async fn get_user_rooms(
                       SELECT 1 FROM deleted_messages dm
                       WHERE dm.message_id = m.id AND dm.user_id = $1
                   )
-                ORDER BY m.created_at DESC
+                ORDER BY m.created_at DESC, m.seq DESC
                 LIMIT 1
             ) AS last_message,
             CASE 
@@ -162,7 +162,7 @@ pub async fn get_user_rooms(
                   )
             ),
             r.updated_at
-        ) DESC
+        ) DESC, r.id DESC
         LIMIT $2 OFFSET $3
         "#,
     )
@@ -196,7 +196,7 @@ pub async fn create_direct_room_transaction(
         r#"
         INSERT INTO rooms (type, direct_key)
         VALUES ($1::room_type, $2)
-        ON CONFLICT (direct_key) DO UPDATE SET updated_at = NOW()
+        ON CONFLICT (direct_key) DO UPDATE SET updated_at = unix_now()
         RETURNING id
         "#,
     )
@@ -403,7 +403,7 @@ pub async fn delete_message_everyone_transaction(
 ) -> Result<Vec<String>, sqlx::Error> {
     let mut tx = pool.begin().await?;
 
-    sqlx::query("UPDATE messages SET deleted_at = NOW() WHERE id = $1")
+    sqlx::query("UPDATE messages SET deleted_at = unix_now() WHERE id = $1")
         .bind(message_id)
         .execute(&mut *tx)
         .await?;
@@ -512,21 +512,20 @@ pub async fn save_message_and_attachments_transaction(
     room_id: Uuid,
     sender_id: Uuid,
     content: &str,
-    created_at: chrono::DateTime<chrono::Utc>,
     attachments: &Option<Vec<crate::models::chat::SendMessageAttachment>>,
-) -> Result<(), sqlx::Error> {
+) -> Result<i64, sqlx::Error> {
     let mut tx = pool.begin().await?;
 
-    sqlx::query(
-        "INSERT INTO messages (id, room_id, sender_id, content, created_at) 
-         VALUES ($1, $2, $3, $4, $5)"
+    let created_at = sqlx::query_scalar::<_, i64>(
+        "INSERT INTO messages (id, room_id, sender_id, content)
+         VALUES ($1, $2, $3, $4)
+         RETURNING created_at"
     )
     .bind(msg_id)
     .bind(room_id)
     .bind(sender_id)
     .bind(content)
-    .bind(created_at)
-    .execute(&mut *tx)
+    .fetch_one(&mut *tx)
     .await?;
 
     if let Some(atts) = attachments {
@@ -550,7 +549,7 @@ pub async fn save_message_and_attachments_transaction(
     }
 
     tx.commit().await?;
-    Ok(())
+    Ok(created_at)
 }
 
 pub async fn get_room_member_ids(
@@ -571,9 +570,9 @@ pub async fn update_last_read_at(
     user_id: Uuid,
 ) -> Result<i64, sqlx::Error> {
     sqlx::query_scalar::<_, i64>(
-        "UPDATE room_members SET last_read_at = NOW() 
+        "UPDATE room_members SET last_read_at = unix_now()
          WHERE room_id = $1 AND user_id = $2
-         RETURNING EXTRACT(EPOCH FROM last_read_at)::BIGINT",
+         RETURNING last_read_at",
     )
     .bind(room_id)
     .bind(user_id)
@@ -636,7 +635,7 @@ pub async fn get_room_messages(
             m.room_id,
             m.sender_id,
             m.content,
-            EXTRACT(EPOCH FROM m.created_at)::BIGINT as created_at,
+            m.created_at,
             CASE 
                 WHEN m.sender_id IS NOT NULL THEN json_build_object(
                     'id', u.id,
@@ -674,7 +673,7 @@ pub async fn get_room_messages(
               WHERE dm.message_id = m.id AND dm.user_id = $2
           )
           AND ($3::text IS NULL OR m.content ILIKE $3)
-        ORDER BY m.created_at DESC
+        ORDER BY m.created_at DESC, m.seq DESC
         LIMIT $4 OFFSET $5
         "#,
     )

@@ -337,22 +337,20 @@ pub async fn handle_incoming_event(
 
                 // Сохраняем сообщение и вложения в базу данных в рамках одной транзакции
                 let msg_id = Uuid::new_v4();
-                let created_at = chrono::Utc::now();
 
-                let save_res = save_message_and_attachments_transaction(
+                let created_at = match save_message_and_attachments_transaction(
                     db,
                     msg_id,
                     payload.room_id,
                     *sender_id,
                     &payload.content,
-                    created_at,
                     &payload.attachments,
                 )
-                .await;
-
-                if save_res.is_err() {
-                    return;
-                }
+                .await
+                {
+                    Ok(created_at) => created_at,
+                    Err(_) => return,
+                };
 
                 let mut saved_attachments = Vec::new();
                 if payload.attachments.is_some() {

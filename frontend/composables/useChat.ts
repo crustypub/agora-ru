@@ -134,7 +134,7 @@ export const useChat = () => {
           room_id: payload.room_id,
           sender_id: payload.sender_id,
           content: payload.content,
-          created_at: Math.floor(new Date(payload.created_at).getTime() / 1000),
+          created_at: payload.created_at,
           author: null,
           attachments: payload.attachments || null
         };

@@ -68,7 +68,7 @@ export type WsOutgoingEvent =
   | { event: 'read_room'; payload: { room_id: string } };
 
 export type WsIncomingEvent =
-  | { event: 'new_message'; payload: { id: string; room_id: string; sender_id: string; content: string; created_at: string; attachments?: IChatAttachment[] | null } }
+  | { event: 'new_message'; payload: { id: string; room_id: string; sender_id: string; content: string; created_at: number; attachments?: IChatAttachment[] | null } }
   | { event: 'message_deleted'; payload: { message_id: string; room_id: string } }
   | { event: 'room_created'; payload: { room_id: string } }
   | { event: 'room_read'; payload: { room_id: string; user_id: string; last_read_at: number } };

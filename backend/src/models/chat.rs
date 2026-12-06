@@ -1,4 +1,3 @@
-use chrono::{DateTime, Utc};
 use dashmap::DashMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -103,7 +102,7 @@ pub struct NewMessageNotification {
     pub room_id: Uuid,
     pub sender_id: Option<Uuid>,
     pub content: String,
-    pub created_at: DateTime<Utc>,
+    pub created_at: i64,
     pub attachments: Option<Vec<AttachmentResponse>>,
 }
 
