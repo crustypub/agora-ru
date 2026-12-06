@@ -78,6 +78,7 @@ pub async fn update_user_profile(
     username: Option<&str>,
     first_name: Option<&str>,
     last_name: Option<&str>,
+    description: Option<&str>,
 ) -> Result<Option<User>, sqlx::Error> {
     sqlx::query_as::<_, User>(
         r#"
@@ -89,6 +90,11 @@ pub async fn update_user_profile(
                 WHEN $4 IS NULL THEN last_name
                 WHEN $4 = '' THEN NULL
                 ELSE $4
+            END,
+            description      = CASE
+                WHEN $5 IS NULL THEN description
+                WHEN $5 = '' THEN NULL
+                ELSE $5
             END
         WHERE id = $1
         RETURNING
@@ -99,15 +105,27 @@ pub async fn update_user_profile(
             last_name,
             avatar_url,
             created_at,
-            last_login
+            last_login,
+            description
         "#,
     )
     .bind(user_id)
     .bind(username)
     .bind(first_name)
     .bind(last_name)
+    .bind(description)
     .fetch_optional(pool)
     .await
+}
+
+pub async fn get_user_account(
+    pool: &PgPool,
+    user_id: Uuid,
+) -> Result<Option<User>, sqlx::Error> {
+    sqlx::query_as::<_, User>("SELECT * FROM users WHERE id = $1")
+        .bind(user_id)
+        .fetch_optional(pool)
+        .await
 }
 
 pub async fn get_user_avatar_url(

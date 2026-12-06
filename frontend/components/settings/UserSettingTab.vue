@@ -87,6 +87,18 @@
           </UFormField>
         </div>
 
+        <div class="user-settings-form__section">
+          <UFormField label="О себе" name="description" class="user-settings-form__field">
+            <UTextarea
+              v-model="state.description"
+              placeholder="Коротко о себе (до 255 символов)"
+              :maxlength="255"
+              autoresize
+              class="w-full"
+            />
+          </UFormField>
+        </div>
+
         <div class="user-settings-form__actions">
           <Transition name="fade" mode="out-in">
             <span v-if="isSaved" class="user-settings-form__success-message">
@@ -137,6 +149,9 @@ const schema = z.object({
         .min(1, 'Введите имя'),
     last_name: z.string()
         .max(32, 'Фамилия не должна превышать 32 символа')
+        .optional(),
+    description: z.string()
+        .max(255, 'Описание не должно превышать 255 символов')
         .optional()
 });
 
@@ -148,6 +163,7 @@ const defaultValue = {
     username: response?.value?.data.username || '',
     first_name: response?.value?.data.first_name || '',
     last_name: response?.value?.data.last_name || '',
+    description: response?.value?.data.description || '',
 }
 
 const state = reactive(defaultValue);

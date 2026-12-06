@@ -6,10 +6,9 @@ use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation}
 use uuid::Uuid;
 
 use crate::db::auth::{
-    clean_expired_tokens, create_pending_token, delete_auth_token, get_author_by_id,
-    get_auth_session,
+    clean_expired_tokens, create_pending_token, delete_auth_token, get_auth_session,
 };
-use crate::db::users::upsert_tg_user;
+use crate::db::users::{get_user_account, upsert_tg_user};
 use crate::helpers::api::extract_jwt;
 use crate::helpers::telegram::verify_tg_hash;
 use crate::models::app::AppState;
@@ -94,7 +93,7 @@ pub async fn auth_me(
         Err(_) => return HttpResponse::Unauthorized().finish(),
     };
 
-    let user = get_author_by_id(&state.pool, user_id).await;
+    let user = get_user_account(&state.pool, user_id).await;
 
     match user {
         Ok(Some(u)) => HttpResponse::Ok().json(serde_json::json!({

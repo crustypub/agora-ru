@@ -84,6 +84,7 @@ pub async fn update_user_info(
         body.username.as_deref(),
         body.first_name.as_deref(),
         body.last_name.as_deref(),
+        body.description.as_deref(),
     )
     .await;
 

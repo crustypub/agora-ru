@@ -56,4 +56,7 @@ pub struct UpdateUserInfoRequest {
 
     #[validate(length(max = 32))]
     pub last_name: Option<String>,
+
+    #[validate(length(max = 255))]
+    pub description: Option<String>,
 }

@@ -1,19 +1,5 @@
 use sqlx::PgPool;
-use uuid::Uuid;
-use crate::models::app::Author;
 use crate::models::auth::AuthSessionRow;
-
-pub async fn get_author_by_id(
-    pool: &PgPool,
-    user_id: Uuid,
-) -> Result<Option<Author>, sqlx::Error> {
-    sqlx::query_as::<_, Author>(
-        "SELECT id, username, first_name, last_name, avatar_url FROM users WHERE id = $1"
-    )
-    .bind(user_id)
-    .fetch_optional(pool)
-    .await
-}
 
 pub async fn create_pending_token(
     pool: &PgPool,
