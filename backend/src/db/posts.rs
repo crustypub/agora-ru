@@ -8,7 +8,6 @@ pub async fn get_posts_paginated(
     offset: i64,
     user_id: Option<Uuid>,
 ) -> Result<(Vec<Post>, i64), sqlx::Error> {
-    // shortcut: COUNT/EXISTS на каждый пост; при росте ленты — likes_count с триггером.
     let posts = sqlx::query_as::<_, Post>(
         r#"
         SELECT
