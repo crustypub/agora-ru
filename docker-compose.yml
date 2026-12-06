@@ -98,7 +98,7 @@ services:
       - agora_network
 
   minio:
-    image: minio/minio
+    image: pgsty/silo
     container_name: agora_minio
     restart: unless-stopped
     env_file:
@@ -116,7 +116,7 @@ services:
       - agora_network
 
   minio-init:
-    image: minio/mc
+    image: pgsty/mc
     container_name: agora_minio_init
     env_file:
       - shared.env
