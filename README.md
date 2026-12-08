@@ -115,6 +115,8 @@ cargo run
 | POST   | `/api/post`                | Создать пост                   |
 | GET    | `/api/comments`            | Комментарии                    |
 | GET    | `/api/articles`           | Список статей                  |
+| GET    | `/api/listings`           | Барахолка: список объявлений   |
+| POST   | `/api/listings`           | Создать объявление             |
 | GET    | `/api/users`               | Список пользователей           |
 | GET    | `/api/ws/chat`             | WebSocket чата                 |
 

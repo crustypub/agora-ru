@@ -66,9 +66,9 @@ pub async fn get_articles(
             }))
         }
         Err(e) => {
-            eprintln!("Database error fetching article articles: {}", e);
+            eprintln!("Database error fetching articles: {}", e);
             HttpResponse::InternalServerError()
-                .json(serde_json::json!({ "error": "Failed to fetch article articles" }))
+                .json(serde_json::json!({ "error": "Failed to fetch articles" }))
         }
     }
 }
@@ -145,7 +145,7 @@ pub async fn create_article(
         Err(e) => {
             eprintln!("Database error: {}", e);
             HttpResponse::InternalServerError()
-                .json(serde_json::json!({ "error": "Failed to create article article." }))
+                .json(serde_json::json!({ "error": "Failed to create article." }))
         }
     }
 }
@@ -188,7 +188,7 @@ pub async fn get_article(
         Err(e) => {
             eprintln!("Database error: {}", e);
             HttpResponse::InternalServerError()
-                .json(serde_json::json!({ "error": "Failed to fetch article article." }))
+                .json(serde_json::json!({ "error": "Failed to fetch article." }))
         }
     }
 }
@@ -213,7 +213,7 @@ pub async fn add_star_to_article(
                 Err(e) => {
                     eprintln!("Database error: {}", e);
                     HttpResponse::InternalServerError()
-                        .json(serde_json::json!({ "error": "Failed to add star to article article." }))
+                        .json(serde_json::json!({ "error": "Failed to add star to article." }))
                 }
             }
         }
@@ -244,7 +244,7 @@ pub async fn remove_star_from_article(
                 Err(e) => {
                     eprintln!("Database error: {}", e);
                     HttpResponse::InternalServerError().json(
-                        serde_json::json!({ "error": "Failed to remove star from article article." }),
+                        serde_json::json!({ "error": "Failed to remove star from article." }),
                     )
                 }
             }
@@ -292,9 +292,9 @@ pub async fn update_article(
                 }));
             }
             Err(e) => {
-                eprintln!("DB error fetching old article article: {}", e);
+                eprintln!("DB error fetching old article: {}", e);
                 return HttpResponse::InternalServerError().json(serde_json::json!({
-                    "error": "Failed to update article article"
+                    "error": "Failed to update article"
                 }));
             }
         }
@@ -324,9 +324,9 @@ pub async fn update_article(
         Ok(None) => HttpResponse::Forbidden()
             .json(serde_json::json!({ "error": "Article not found or you are not the author" })),
         Err(e) => {
-            eprintln!("DB error updating article article: {}", e);
+            eprintln!("DB error updating article: {}", e);
             HttpResponse::InternalServerError()
-                .json(serde_json::json!({ "error": "Failed to update article article" }))
+                .json(serde_json::json!({ "error": "Failed to update article" }))
         }
     }
 }
@@ -351,9 +351,9 @@ pub async fn delete_article(
         Ok(None) => HttpResponse::Forbidden()
             .json(serde_json::json!({ "error": "Article not found or you are not the author" })),
         Err(e) => {
-            eprintln!("DB error deleting article article: {}", e);
+            eprintln!("DB error deleting article: {}", e);
             HttpResponse::InternalServerError()
-                .json(serde_json::json!({ "error": "Failed to delete article article" }))
+                .json(serde_json::json!({ "error": "Failed to delete article" }))
         }
     }
 }
@@ -391,37 +391,11 @@ pub async fn upload_article_images(
     // Generate unique key based on user_id and new UUID
     let key = format!("{}_{}.webp", user.id, uuid::Uuid::new_v4());
 
-    let public_endpoint = match std::env::var("S3_PUBLIC_URL") {
-        Ok(val) => val,
-        Err(_) => {
-            eprintln!("S3_PUBLIC_URL must be set");
-            return HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": "S3 configuration error"
-            }));
-        }
-    };
-
-    let image_url = format!("{}/{}/{}", public_endpoint, &bucket_name, &key);
-
-    match state
-        .s3_client
-        .put_object()
-        .bucket(&bucket_name)
-        .key(&key)
-        .body(webp_bytes.into())
-        .content_type("image/webp")
-        .send()
-        .await
-    {
-        Ok(_) => HttpResponse::Ok().json(serde_json::json!({
+    match images::upload_webp(&state.s3_client, &bucket_name, &key, webp_bytes).await {
+        Ok(url) => HttpResponse::Ok().json(serde_json::json!({
             "status": "success",
-            "url": image_url
+            "url": url
         })),
-        Err(e) => {
-            eprintln!("Failed to upload article image to S3: {}", e);
-            HttpResponse::InternalServerError().json(serde_json::json!({
-                "error": "Failed to upload image to storage"
-            }))
-        }
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({ "error": e })),
     }
 }

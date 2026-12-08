@@ -31,18 +31,48 @@ pub async fn read_first_file(mut payload: Multipart, max_size: usize) -> Result<
     Err("No file uploaded")
 }
 
-/// Decodes an image, resizes it as a thumbnail (keeping aspect ratio), and encodes it to WebP format.
+// shortcut: lossless WebP, size is cut only by downscaling; upgrade with a lossy encoder (webp crate, quality ~80) if files stay too big
+/// Decodes an image, shrinks it to fit the box keeping aspect ratio (never enlarges), and encodes it to WebP.
 pub fn resize_and_encode_webp(bytes: &[u8], width: u32, height: u32) -> Result<Vec<u8>, &'static str> {
     let img = image::load_from_memory(bytes)
         .map_err(|_| "Invalid image format. Supported formats: JPEG, PNG, WebP, GIF, BMP")?;
 
-    let resized = img.thumbnail(width, height);
+    let resized = if img.width() <= width && img.height() <= height { img } else { img.thumbnail(width, height) };
 
     let mut webp_bytes = Vec::new();
     resized.write_to(&mut Cursor::new(&mut webp_bytes), ImageFormat::WebP)
         .map_err(|_| "Failed to encode image to WebP")?;
 
     Ok(webp_bytes)
+}
+
+pub fn public_url_prefix(bucket: &str) -> Result<String, &'static str> {
+    let endpoint = std::env::var("S3_PUBLIC_URL").map_err(|_| "S3 configuration error")?;
+    Ok(format!("{}/{}/", endpoint, bucket))
+}
+
+pub async fn upload_webp(
+    s3_client: &aws_sdk_s3::Client,
+    bucket: &str,
+    key: &str,
+    webp_bytes: Vec<u8>,
+) -> Result<String, &'static str> {
+    let prefix = public_url_prefix(bucket)?;
+
+    s3_client
+        .put_object()
+        .bucket(bucket)
+        .key(key)
+        .body(webp_bytes.into())
+        .content_type("image/webp")
+        .send()
+        .await
+        .map_err(|e| {
+            eprintln!("Failed to upload image to S3: {}", e);
+            "Failed to upload image to storage"
+        })?;
+
+    Ok(format!("{}{}", prefix, key))
 }
 
 /// Extracts all S3 object keys for article media from a markdown content.

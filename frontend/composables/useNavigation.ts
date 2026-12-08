@@ -26,10 +26,10 @@ export const useNavigation = () => {
             active: route.path.startsWith('/articles'),
         },
         {
-            label: 'Объявления',
-            to: '/discussions',
+            label: 'Барахолка',
+            to: '/marketplace',
             icon: 'material-symbols:shopping-basket-outline',
-            active: route.path.startsWith('/discussions'),
+            active: route.path.startsWith('/marketplace'),
         },
         {
             label: 'Чаты',
@@ -60,10 +60,10 @@ export const useNavigation = () => {
             active: route.path.startsWith('/articles'),
         },
         {
-            label: 'Объявления',
-            to: '/discussions',
+            label: 'Барахолка',
+            to: '/marketplace',
             icon: 'material-symbols:shopping-basket-outline',
-            active: route.path.startsWith('/discussions'),
+            active: route.path.startsWith('/marketplace'),
         },
         {
             label: 'Чаты',

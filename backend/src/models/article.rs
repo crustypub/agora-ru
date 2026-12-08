@@ -126,7 +126,7 @@ impl Default for ArticleSortField {
 pub struct ArticleListParams {
     pub author_id: Option<String>,
 
-    /// Фильтр по типу вики
+    /// Фильтр по типу статьи
     pub article_type: Option<i32>,
 
     /// Фильтр по статусу подтверждения
