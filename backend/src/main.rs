@@ -16,7 +16,7 @@ use handlers::{
 use models::app::AppState;
 
 use crate::{handlers::{chats::get_rooms, user::{get_user_by_id_handler, delete_avatar, get_users, update_user_info, upload_avatar}, article::{add_star_to_article, get_articles, remove_star_from_article, upload_article_images}}, models::chat::ChatServerState};
-use crate::handlers::listing::{create_listing, delete_listing, get_listings, upload_listing_image};
+use crate::handlers::listing::{create_listing, delete_listing, get_listings, update_listing, upload_listing_image};
 use crate::handlers::comment::{create_comment, delete_comment, edit_comment, get_comments};
 use crate::handlers::chats_ws::chat_ws_route;
 use crate::handlers::chats::{create_room, add_member, remove_member, delete_message, get_room_messages, upload_file, parse_link};
@@ -104,6 +104,7 @@ async fn main() -> std::io::Result<()> {
                 .service(delete_article)
                 .service(get_listings)
                 .service(create_listing)
+                .service(update_listing)
                 .service(delete_listing)
                 .service(upload_listing_image)
                 .service(get_comments)

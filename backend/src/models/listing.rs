@@ -17,7 +17,7 @@ pub struct ListingListItem {
 }
 
 #[derive(Debug, Deserialize, Validate)]
-pub struct CreateListingRequest {
+pub struct ListingRequest {
     #[validate(length(min = 1, max = 100))]
     pub title: String,
 

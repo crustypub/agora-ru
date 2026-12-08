@@ -1,5 +1,5 @@
 <template>
-  <ListingCreateModal v-model="isCreateOpen" :submit="onCreated" />
+  <ListingFormModal v-model="isFormOpen" :listing="editing ?? undefined" :submit="onSaved" />
 
   <div class="marketplace">
     <div class="marketplace__create">
@@ -9,7 +9,7 @@
           size="lg"
           color="primary"
           variant="soft"
-          @click="isCreateOpen = true"
+          @click="openCreate"
         >
           Разместить объявление
         </UButton>
@@ -19,17 +19,9 @@
     <div v-if="response?.data?.length" class="marketplace__list">
       <UCard v-for="listing in response.data" :key="listing.id">
         <template #header>
-          <div class="marketplace__card-top">
+          <div class="marketplace__head">
             <h2 class="marketplace__title">{{ listing.title }}</h2>
             <span class="marketplace__price">{{ formatPrice(listing.price) }}</span>
-            <UButton
-              v-if="authUser?.id === listing.created_by.id"
-              icon="material-symbols:delete-outline-rounded"
-              color="error"
-              variant="ghost"
-              size="xs"
-              @click="onDelete(listing.id)"
-            />
           </div>
         </template>
 
@@ -44,7 +36,17 @@
               <UAvatar :src="listing.created_by.avatar_url || ''" :alt="authorName(listing)" size="xs" />
               <span>{{ authorName(listing) }}</span>
             </NuxtLink>
-            <span class="marketplace__date">{{ formatDate(listing.created_at) }}</span>
+
+            <div class="marketplace__meta">
+              <span class="marketplace__date">
+                {{ formatDate(listing.created_at) }}
+                <template v-if="isEdited(listing)">· изменено</template>
+              </span>
+              <template v-if="authUser?.id === listing.created_by.id">
+                <UButton icon="material-symbols:edit-outline-rounded" size="xs" color="neutral" variant="ghost" @click="openEdit(listing)" />
+                <UButton icon="material-symbols:delete-outline-rounded" size="xs" color="error" variant="ghost" @click="onDelete(listing.id)" />
+              </template>
+            </div>
           </div>
         </template>
       </UCard>
@@ -63,11 +65,12 @@
 <script setup lang="ts">
 import type { IListingsResponse } from '~/models/api/listing.api';
 import type { IListing } from '~/models/entities/listing.entities';
-import ListingCreateModal from './ListingCreateModal.vue';
+import ListingFormModal from './ListingFormModal.vue';
 
 const page = ref(1);
 const limit = 12;
-const isCreateOpen = ref(false);
+const isFormOpen = ref(false);
+const editing = ref<IListing | null>(null);
 const authUser = useAuthUser();
 
 const { data: response, refresh, pending } = await useApi<IListingsResponse>('/api/listings', {
@@ -76,18 +79,31 @@ const { data: response, refresh, pending } = await useApi<IListingsResponse>('/a
 
 const total = computed(() => response.value?.meta?.total_count ?? 0);
 
-const formatPrice = (price: number) =>
-  new Intl.NumberFormat("ru-RU", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(price);
-
 const authorName = (listing: IListing) => {
   const { first_name, username } = listing.created_by;
   return first_name || username || 'Без имени';
 };
 
+const formatPrice = (price: number) =>
+  new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(price);
+
 const formatDate = (timestamp: number) =>
   new Date(timestamp * 1000).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 
-const onCreated = () => {
+// shortcut: an edit made within the same second as creation is not marked; upgrade with an explicit is_edited flag
+const isEdited = (listing: IListing) => listing.updated_at !== listing.created_at;
+
+const openCreate = () => {
+  editing.value = null;
+  isFormOpen.value = true;
+};
+
+const openEdit = (listing: IListing) => {
+  editing.value = listing;
+  isFormOpen.value = true;
+};
+
+const onSaved = () => {
   page.value = 1;
   refresh();
 };
@@ -122,11 +138,11 @@ const onDelete = async (id: string) => {
     gap: 1rem;
   }
 
-  &__card-top {
+  &__head {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
-    gap: 0.5rem;
+    align-items: baseline;
+    gap: 0.75rem;
   }
 
   &__title {
@@ -134,6 +150,13 @@ const onDelete = async (id: string) => {
     font-weight: 600;
     color: var(--ui-text-highlighted);
     margin: 0;
+  }
+
+  &__price {
+    font-size: $text-md;
+    font-weight: 600;
+    color: var(--ui-text-highlighted);
+    white-space: nowrap;
   }
 
   &__images {
@@ -148,12 +171,6 @@ const onDelete = async (id: string) => {
       max-width: 100%;
       object-fit: contain;
     }
-  }
-
-  &__price {
-    font-size: $text-md;
-    font-weight: 700;
-    color: var(--ui-primary);
   }
 
   &__description {
@@ -179,7 +196,6 @@ const onDelete = async (id: string) => {
     align-items: center;
     gap: 0.5rem;
     font-size: $text-sm;
-    font-weight: 600;
     color: var(--ui-text-highlighted);
 
     &:hover {
@@ -187,9 +203,16 @@ const onDelete = async (id: string) => {
     }
   }
 
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+  }
+
   &__date {
     font-size: $text-xs;
     color: var(--ui-text-muted);
+    margin-right: 0.25rem;
   }
 
   &__empty {

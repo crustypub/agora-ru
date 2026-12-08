@@ -62,6 +62,34 @@ pub async fn create_listing(
     .await
 }
 
+pub async fn update_listing(
+    pool: &PgPool,
+    id: Uuid,
+    author_id: Uuid,
+    title: &str,
+    description: &str,
+    price: i32,
+    images: &[String],
+) -> Result<Option<Vec<String>>, sqlx::Error> {
+    sqlx::query_scalar::<_, Vec<String>>(
+        r#"
+        WITH old AS (SELECT images FROM listings WHERE id = $1 AND created_by = $2)
+        UPDATE listings
+        SET title = $3, description = $4, price = $5, images = $6
+        WHERE id = $1 AND created_by = $2
+        RETURNING (SELECT images FROM old)
+        "#,
+    )
+    .bind(id)
+    .bind(author_id)
+    .bind(title)
+    .bind(description)
+    .bind(price)
+    .bind(images)
+    .fetch_optional(pool)
+    .await
+}
+
 pub async fn delete_listing(
     pool: &PgPool,
     id: Uuid,

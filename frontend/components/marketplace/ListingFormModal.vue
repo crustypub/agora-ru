@@ -1,5 +1,5 @@
 <template>
-  <UModal title="Новое объявление" v-model:open="model">
+  <UModal :title="listing ? 'Редактирование объявления' : 'Новое объявление'" v-model:open="model">
     <template #body>
       <UForm :schema="schema" :state="state" class="listing-form" @submit="handleSubmit">
         <UFormField label="Заголовок" name="title" required>
@@ -32,8 +32,8 @@
             </UFileUpload>
 
             <div v-if="previews.length" class="listing-form__previews">
-              <div v-for="(item, index) in previews" :key="item.url" class="listing-form__preview">
-                <img :src="item.url" :alt="item.file.name" />
+              <div v-for="(src, index) in previews" :key="index" class="listing-form__preview">
+                <img :src="src" :alt="`Фото ${index + 1}`" />
                 <div class="listing-form__preview-actions">
                   <UButton icon="material-symbols:arrow-back-rounded" size="xs" color="neutral" variant="ghost" :disabled="index === 0" @click="move(index, -1)" />
                   <UButton icon="material-symbols:arrow-forward-rounded" size="xs" color="neutral" variant="ghost" :disabled="index === previews.length - 1" @click="move(index, 1)" />
@@ -45,7 +45,7 @@
         </UFormField>
 
         <UButton type="submit" :loading="isSubmitting" class="listing-form__submit">
-          Опубликовать
+          {{ listing ? 'Сохранить' : 'Опубликовать' }}
         </UButton>
       </UForm>
     </template>
@@ -54,26 +54,37 @@
 
 <script setup lang="ts">
 import { z } from 'zod';
+import type { IListing } from '~/models/entities/listing.entities';
 
 const model = defineModel<boolean>();
-const { submit } = defineProps<{ submit: () => void }>();
+const { submit, listing } = defineProps<{ submit: () => void; listing?: IListing }>();
 
 const schema = z.object({
   title: z.string().min(1, 'Введите заголовок').max(100, 'Не больше 100 символов'),
   price: z.coerce.number({ error: 'Введите цену' }).int('Цена должна быть целым числом').min(0, 'Цена не может быть отрицательной'),
   description: z.string().min(1, 'Введите описание').max(2000, 'Не больше 2000 символов'),
-  images: z.array(z.instanceof(File)).min(1, 'Добавьте хотя бы одно фото').max(3, 'Не больше 3 фото'),
+  images: z.array(z.union([z.instanceof(File), z.string()])).min(1, 'Добавьте хотя бы одно фото').max(3, 'Не больше 3 фото'),
 });
 
-const state = reactive<{ title: string; price: number | undefined; description: string; images: File[] }>({
+const state = reactive<{ title: string; price: number | undefined; description: string; images: (File | string)[] }>({
   title: '',
   price: undefined,
   description: '',
   images: [],
 });
 
+watch(model, (open) => {
+  if (!open) return;
+  Object.assign(state, {
+    title: listing?.title ?? '',
+    price: listing?.price,
+    description: listing?.description ?? '',
+    images: listing?.images ?? [],
+  });
+});
+
 // shortcut: object URLs are created on each change and freed only on page unload; upgrade by revoking them in a watch cleanup
-const previews = computed(() => state.images.map((file) => ({ file, url: URL.createObjectURL(file) })));
+const previews = computed(() => state.images.map((item) => (typeof item === 'string' ? item : URL.createObjectURL(item))));
 
 const move = (index: number, step: number) => {
   const images = [...state.images];
@@ -91,9 +102,10 @@ const handleSubmit = async () => {
   isSubmitting.value = true;
   try {
     const images = await Promise.all(
-      state.images.map(async (file) => {
+      state.images.map(async (item) => {
+        if (typeof item === 'string') return item;
         const form = new FormData();
-        form.append('file', file);
+        form.append('file', item);
         const response = await useApiCall<{ url: string }>('/api/listings/image', {
           method: 'POST',
           body: form,
@@ -102,18 +114,21 @@ const handleSubmit = async () => {
       })
     );
 
-    await useApiCall('/api/listings', {
-      method: 'POST',
-      body: { title: state.title, price: Number(state.price), description: state.description, images },
-    });
+    const body = { title: state.title, price: Number(state.price), description: state.description, images };
 
-    useNotify().success('Объявление опубликовано');
-    Object.assign(state, { title: '', price: undefined, description: '', images: [] });
+    if (listing) {
+      await useApiCall(`/api/listings/${listing.id}`, { method: 'PATCH', body });
+      useNotify().success('Объявление обновлено');
+    } else {
+      await useApiCall('/api/listings', { method: 'POST', body });
+      useNotify().success('Объявление опубликовано');
+    }
+
     model.value = false;
     submit();
   } catch (e: any) {
-    console.error('Failed to publish listing:', e);
-    useNotify().error('Не удалось опубликовать объявление', e?.data?.error);
+    console.error('Failed to save listing:', e);
+    useNotify().error('Не удалось сохранить объявление', e?.data?.error);
   } finally {
     isSubmitting.value = false;
   }
