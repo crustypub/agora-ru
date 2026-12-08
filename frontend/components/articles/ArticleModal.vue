@@ -1,8 +1,8 @@
 <template>
-    <UModal fullscreen :title="article ? 'Редактирование Wiki-статьи' : 'Создание Wiki-статьи'" v-model:open="model">
+    <UModal fullscreen :title="article ? 'Редактирование статьи' : 'Создание статьи'" v-model:open="model">
         <template #body>
             <MdEditorWrapperClient 
-                :wiki-types="wikiTypes" 
+                :article-types="articleTypes" 
                 :close-modal="closeModal" 
                 :submit="submit"
                 :article="article"
@@ -12,18 +12,18 @@
 </template>
 
 <script setup lang="ts">
-import type { IWikiType, IWikiArticle } from '~/models/entities/wiki.entities';
+import type { IArticleType, IArticle } from '~/models/entities/article.entities';
 import MdEditorWrapperClient from '../mdEditor/MdEditorWrapper.client.vue';
 
 const model = defineModel<boolean>();
 
 interface IProps {
-    wikiTypes: IWikiType[] | undefined;
+    articleTypes: IArticleType[] | undefined;
     submit: () => void;
-    article?: IWikiArticle;
+    article?: IArticle;
 }
 
-const { wikiTypes, submit, article } = defineProps<IProps>();
+const { articleTypes, submit, article } = defineProps<IProps>();
 
 const closeModal = function() {
     model.value = false;

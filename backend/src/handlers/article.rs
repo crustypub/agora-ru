@@ -4,43 +4,43 @@ use uuid::Uuid;
 use validator::Validate;
 
 use crate::{
-    db::wiki::{
-        add_wiki_star, check_wiki_article_exists, create_wiki_article as db_create_wiki_article,
-        delete_wiki_article as db_delete_wiki_article, get_wiki_article as db_get_wiki_article,
-        get_wiki_article_content_and_author, get_wiki_articles_paginated, get_wiki_types as db_get_wiki_types,
-        remove_wiki_star, update_wiki_article as db_update_wiki_article,
+    db::article::{
+        add_article_star, check_article_exists, create_article as db_create_article,
+        delete_article as db_delete_article, get_article as db_get_article,
+        get_article_content_and_author, get_articles_paginated, get_article_types as db_get_article_types,
+        remove_article_star, update_article as db_update_article,
     },
     helpers::{api::{AuthenticatedUser, MaybeAuthenticatedUser}, images},
     models::{
         app::AppState,
-        wiki::{
-            CreateWikiArticleResponse, CreateWikiArticleRequest,
-            UpdateWikiArticleRequest, WikIArticlesParams, Wiki, WikiListItem, WikiTypeResponse,
+        article::{
+            CreateArticleResponse, CreateArticleRequest,
+            UpdateArticleRequest, ArticleListParams, Article, ArticleListItem, ArticleTypeResponse,
         },
     },
 };
 
-#[get("/wiki_articles")]
-pub async fn get_wiki_articles(
+#[get("/articles")]
+pub async fn get_articles(
     user: MaybeAuthenticatedUser,
-    params: web::Query<WikIArticlesParams>,
+    params: web::Query<ArticleListParams>,
     state: web::Data<AppState>,
 ) -> impl Responder {
     let limit = params.limit;
     let current_user_id = user.id;
 
-    let result = get_wiki_articles_paginated(&state.pool, current_user_id, &params).await;
+    let result = get_articles_paginated(&state.pool, current_user_id, &params).await;
 
     match result {
         Ok((articles, total_count)) => {
             let total_pages = (total_count as f64 / limit as f64).ceil() as i64;
 
-            let data: Vec<WikiListItem> = articles
+            let data: Vec<ArticleListItem> = articles
                 .into_iter()
-                .map(|row| WikiListItem {
+                .map(|row| ArticleListItem {
                     id: row.id,
                     title: row.title,
-                    wiki_type: row.wiki_type,
+                    article_type: row.article_type,
                     created_by: row.created_by,
                     last_edited_by: row.last_edited_by,
                     is_confirmed: row.is_confirmed,
@@ -66,26 +66,26 @@ pub async fn get_wiki_articles(
             }))
         }
         Err(e) => {
-            eprintln!("Database error fetching wiki articles: {}", e);
+            eprintln!("Database error fetching article articles: {}", e);
             HttpResponse::InternalServerError()
-                .json(serde_json::json!({ "error": "Failed to fetch wiki articles" }))
+                .json(serde_json::json!({ "error": "Failed to fetch article articles" }))
         }
     }
 }
 
-#[get("/wiki_types")]
-pub async fn get_wiki_types(state: web::Data<AppState>) -> impl Responder {
-    let result = db_get_wiki_types(&state.pool).await;
+#[get("/article_types")]
+pub async fn get_article_types(state: web::Data<AppState>) -> impl Responder {
+    let result = db_get_article_types(&state.pool).await;
 
     match result {
-        Ok(wiki_types) => {
-            let response: Vec<WikiTypeResponse> = wiki_types
+        Ok(article_types) => {
+            let response: Vec<ArticleTypeResponse> = article_types
                 .into_iter()
-                .map(|wiki_type| WikiTypeResponse {
-                    id: wiki_type.id,
-                    title: wiki_type.title,
-                    created_at: wiki_type.created_at,
-                    updated_at: wiki_type.updated_at,
+                .map(|article_type| ArticleTypeResponse {
+                    id: article_type.id,
+                    title: article_type.title,
+                    created_at: article_type.created_at,
+                    updated_at: article_type.updated_at,
                 })
                 .collect();
 
@@ -97,15 +97,15 @@ pub async fn get_wiki_types(state: web::Data<AppState>) -> impl Responder {
         Err(e) => {
             eprintln!("Database error: {}", e);
             HttpResponse::InternalServerError()
-                .json(serde_json::json!({ "error": "Failed to fetch wiki_types" }))
+                .json(serde_json::json!({ "error": "Failed to fetch article_types" }))
         }
     }
 }
 
-#[post("/wiki")]
-pub async fn create_wiki_article(
+#[post("/articles")]
+pub async fn create_article(
     user: AuthenticatedUser,
-    params: web::Json<CreateWikiArticleRequest>,
+    params: web::Json<CreateArticleRequest>,
     state: web::Data<AppState>,
 ) -> impl Responder {
     let author_id = user.id;
@@ -116,21 +116,21 @@ pub async fn create_wiki_article(
         );
     }
 
-    let result = db_create_wiki_article(
+    let result = db_create_article(
         &state.pool,
         author_id,
         &params.title,
         &params.content,
-        params.wiki_type_id,
+        params.article_type_id,
     )
     .await;
 
     match result {
-        Ok((article, wiki_type)) => {
-            let response = CreateWikiArticleResponse {
+        Ok((article, article_type)) => {
+            let response = CreateArticleResponse {
                 id: article.id,
                 title: article.title,
-                wiki_type,
+                article_type,
                 created_by: article.created_by,
                 last_edited_by: article.last_edited_by,
                 is_confirmed: article.is_confirmed,
@@ -145,13 +145,13 @@ pub async fn create_wiki_article(
         Err(e) => {
             eprintln!("Database error: {}", e);
             HttpResponse::InternalServerError()
-                .json(serde_json::json!({ "error": "Failed to create wiki article." }))
+                .json(serde_json::json!({ "error": "Failed to create article article." }))
         }
     }
 }
 
-#[get("/wiki/{id}")]
-pub async fn get_wiki_article(
+#[get("/articles/{id}")]
+pub async fn get_article(
     user: MaybeAuthenticatedUser,
     path: web::Path<Uuid>,
     state: web::Data<AppState>,
@@ -159,15 +159,15 @@ pub async fn get_wiki_article(
     let article_id = path.into_inner();
     let current_user_id = user.id;
 
-    let result = db_get_wiki_article(&state.pool, article_id, current_user_id).await;
+    let result = db_get_article(&state.pool, article_id, current_user_id).await;
 
     match result {
         Ok(Some(article)) => {
-            let response = Wiki {
+            let response = Article {
                 id: article.id,
                 title: article.title,
                 content: article.content,
-                wiki_type: article.wiki_type,
+                article_type: article.article_type,
                 created_by: article.created_by,
                 last_edited_by: article.last_edited_by,
                 is_confirmed: article.is_confirmed,
@@ -188,13 +188,13 @@ pub async fn get_wiki_article(
         Err(e) => {
             eprintln!("Database error: {}", e);
             HttpResponse::InternalServerError()
-                .json(serde_json::json!({ "error": "Failed to fetch wiki article." }))
+                .json(serde_json::json!({ "error": "Failed to fetch article article." }))
         }
     }
 }
 
-#[patch("/wiki/{id}/star")]
-pub async fn add_star_to_wiki(
+#[patch("/articles/{id}/star")]
+pub async fn add_star_to_article(
     user: AuthenticatedUser,
     path: web::Path<Uuid>,
     state: web::Data<AppState>,
@@ -202,9 +202,9 @@ pub async fn add_star_to_wiki(
     let article_id = path.into_inner();
     let author_id = user.id;
 
-    match check_wiki_article_exists(&state.pool, article_id).await {
+    match check_article_exists(&state.pool, article_id).await {
         Ok(true) => {
-            let result = add_wiki_star(&state.pool, article_id, author_id).await;
+            let result = add_article_star(&state.pool, article_id, author_id).await;
 
             match result {
                 Ok(_article) => HttpResponse::Ok().json(serde_json::json!({
@@ -213,19 +213,19 @@ pub async fn add_star_to_wiki(
                 Err(e) => {
                     eprintln!("Database error: {}", e);
                     HttpResponse::InternalServerError()
-                        .json(serde_json::json!({ "error": "Failed to add star to wiki article." }))
+                        .json(serde_json::json!({ "error": "Failed to add star to article article." }))
                 }
             }
         }
         Ok(false) => {
-            HttpResponse::NotFound().json(serde_json::json!({ "error": "Wiki article not found" }))
+            HttpResponse::NotFound().json(serde_json::json!({ "error": "Article article not found" }))
         }
         Err(_) => HttpResponse::InternalServerError().finish(),
     }
 }
 
-#[delete("/wiki/{id}/star")]
-pub async fn remove_star_from_wiki(
+#[delete("/articles/{id}/star")]
+pub async fn remove_star_from_article(
     user: AuthenticatedUser,
     path: web::Path<Uuid>,
     state: web::Data<AppState>,
@@ -233,9 +233,9 @@ pub async fn remove_star_from_wiki(
     let article_id = path.into_inner();
     let author_id = user.id;
 
-    match check_wiki_article_exists(&state.pool, article_id).await {
+    match check_article_exists(&state.pool, article_id).await {
         Ok(true) => {
-            let result = remove_wiki_star(&state.pool, article_id, author_id).await;
+            let result = remove_article_star(&state.pool, article_id, author_id).await;
 
             match result {
                 Ok(_) => HttpResponse::Ok().json(serde_json::json!({
@@ -244,23 +244,23 @@ pub async fn remove_star_from_wiki(
                 Err(e) => {
                     eprintln!("Database error: {}", e);
                     HttpResponse::InternalServerError().json(
-                        serde_json::json!({ "error": "Failed to remove star from wiki article." }),
+                        serde_json::json!({ "error": "Failed to remove star from article article." }),
                     )
                 }
             }
         }
         Ok(false) => {
-            HttpResponse::NotFound().json(serde_json::json!({ "error": "Wiki article not found" }))
+            HttpResponse::NotFound().json(serde_json::json!({ "error": "Article article not found" }))
         }
         Err(_) => HttpResponse::InternalServerError().finish(),
     }
 }
 
-#[patch("/wiki/{id}")]
-pub async fn update_wiki_article(
+#[patch("/articles/{id}")]
+pub async fn update_article(
     user: AuthenticatedUser,
     path: web::Path<Uuid>,
-    body: web::Json<UpdateWikiArticleRequest>,
+    body: web::Json<UpdateArticleRequest>,
     state: web::Data<AppState>,
 ) -> impl Responder {
     let article_id = path.into_inner();
@@ -275,7 +275,7 @@ pub async fn update_wiki_article(
     // 1. Fetch old content before update (only if new content is provided)
     let mut old_content = None;
     if body.content.is_some() {
-        let old_content_res = get_wiki_article_content_and_author(&state.pool, article_id).await;
+        let old_content_res = get_article_content_and_author(&state.pool, article_id).await;
 
         match old_content_res {
             Ok(Some((content, created_by))) => {
@@ -292,21 +292,21 @@ pub async fn update_wiki_article(
                 }));
             }
             Err(e) => {
-                eprintln!("DB error fetching old wiki article: {}", e);
+                eprintln!("DB error fetching old article article: {}", e);
                 return HttpResponse::InternalServerError().json(serde_json::json!({
-                    "error": "Failed to update wiki article"
+                    "error": "Failed to update article article"
                 }));
             }
         }
     }
 
-    let result = db_update_wiki_article(
+    let result = db_update_article(
         &state.pool,
         article_id,
         author_id,
         body.title.as_deref(),
         body.content.as_deref(),
-        body.wiki_type_id,
+        body.article_type_id,
     )
     .await;
 
@@ -324,15 +324,15 @@ pub async fn update_wiki_article(
         Ok(None) => HttpResponse::Forbidden()
             .json(serde_json::json!({ "error": "Article not found or you are not the author" })),
         Err(e) => {
-            eprintln!("DB error updating wiki article: {}", e);
+            eprintln!("DB error updating article article: {}", e);
             HttpResponse::InternalServerError()
-                .json(serde_json::json!({ "error": "Failed to update wiki article" }))
+                .json(serde_json::json!({ "error": "Failed to update article article" }))
         }
     }
 }
 
-#[delete("/wiki/{id}")]
-pub async fn delete_wiki_article(
+#[delete("/articles/{id}")]
+pub async fn delete_article(
     user: AuthenticatedUser,
     path: web::Path<Uuid>,
     state: web::Data<AppState>,
@@ -340,7 +340,7 @@ pub async fn delete_wiki_article(
     let article_id = path.into_inner();
     let author_id = user.id;
 
-    let result = db_delete_wiki_article(&state.pool, article_id, author_id).await;
+    let result = db_delete_article(&state.pool, article_id, author_id).await;
 
     match result {
         Ok(Some(content)) => {
@@ -351,15 +351,15 @@ pub async fn delete_wiki_article(
         Ok(None) => HttpResponse::Forbidden()
             .json(serde_json::json!({ "error": "Article not found or you are not the author" })),
         Err(e) => {
-            eprintln!("DB error deleting wiki article: {}", e);
+            eprintln!("DB error deleting article article: {}", e);
             HttpResponse::InternalServerError()
-                .json(serde_json::json!({ "error": "Failed to delete wiki article" }))
+                .json(serde_json::json!({ "error": "Failed to delete article article" }))
         }
     }
 }
 
-#[post("/wiki/image")]
-pub async fn upload_wiki_article_images(
+#[post("/articles/image")]
+pub async fn upload_article_images(
     user: AuthenticatedUser,
     payload: Multipart,
     state: web::Data<AppState>,
@@ -386,8 +386,8 @@ pub async fn upload_wiki_article_images(
         }
     };
 
-    let bucket_name = std::env::var("MINIO_BUCKET_WIKI_MEDIA")
-        .expect("MINIO_BUCKET_WIKI_MEDIA must be set");
+    let bucket_name = std::env::var("MINIO_BUCKET_ARTICLE_MEDIA")
+        .expect("MINIO_BUCKET_ARTICLE_MEDIA must be set");
     // Generate unique key based on user_id and new UUID
     let key = format!("{}_{}.webp", user.id, uuid::Uuid::new_v4());
 
@@ -418,7 +418,7 @@ pub async fn upload_wiki_article_images(
             "url": image_url
         })),
         Err(e) => {
-            eprintln!("Failed to upload wiki image to S3: {}", e);
+            eprintln!("Failed to upload article image to S3: {}", e);
             HttpResponse::InternalServerError().json(serde_json::json!({
                 "error": "Failed to upload image to storage"
             }))

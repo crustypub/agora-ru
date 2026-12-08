@@ -5,7 +5,7 @@ use uuid::Uuid;
 use validator::Validate;
 
 #[derive(Debug, FromRow, Serialize)]
-pub struct WikiType {
+pub struct ArticleType {
     pub id: i32,
     pub title: String,
     pub created_at: i64,
@@ -13,7 +13,7 @@ pub struct WikiType {
 }
 
 #[derive(Debug, FromRow, Deserialize, Serialize, Validate)]
-pub struct WikiTypeResponse {
+pub struct ArticleTypeResponse {
     pub id: i32,
     pub title: String,
     pub created_at: i64,
@@ -21,32 +21,32 @@ pub struct WikiTypeResponse {
 }
 
 #[derive(Debug, Deserialize, Validate)]
-pub struct CreateWikiArticleRequest {
+pub struct CreateArticleRequest {
     #[validate(length(min = 1, max = 255))]
     pub title: String,
 
     #[validate(length(min = 1, max = 100000))]
     pub content: String,
 
-    pub wiki_type_id: i32,
+    pub article_type_id: i32,
 }
 
 #[derive(Debug, Deserialize, Validate)]
-pub struct UpdateWikiArticleRequest {
+pub struct UpdateArticleRequest {
     #[validate(length(min = 1, max = 255))]
     pub title: Option<String>,
 
     #[validate(length(min = 1, max = 100000))]
     pub content: Option<String>,
 
-    pub wiki_type_id: Option<i32>,
+    pub article_type_id: Option<i32>,
 }
 
 #[derive(Debug, FromRow, Serialize)]
-pub struct CreateWikiArticle {
+pub struct CreateArticle {
     pub id: Uuid,
     pub title: String,
-    pub wiki_type_id: i32,
+    pub article_type_id: i32,
     pub created_by: Uuid,
     pub last_edited_by: Uuid,
     pub is_confirmed: bool,
@@ -55,10 +55,10 @@ pub struct CreateWikiArticle {
 }
 
 #[derive(Debug, FromRow, Serialize)]
-pub struct CreateWikiArticleResponse {
+pub struct CreateArticleResponse {
     pub id: Uuid,
     pub title: String,
-    pub wiki_type: WikiTypeResponse,
+    pub article_type: ArticleTypeResponse,
     pub created_by: Uuid,
     pub last_edited_by: Uuid,
     pub is_confirmed: bool,
@@ -67,11 +67,11 @@ pub struct CreateWikiArticleResponse {
 }
 
 #[derive(Debug, FromRow, Serialize, Deserialize)]
-pub struct Wiki {
+pub struct Article {
     pub id: Uuid,
     pub title: String,
     pub content: String,
-    pub wiki_type: Json<WikiTypeResponse>,
+    pub article_type: Json<ArticleTypeResponse>,
     pub created_by: Json<Author>,
     pub last_edited_by: Json<Author>,
     pub is_confirmed: bool,
@@ -82,10 +82,10 @@ pub struct Wiki {
     pub is_starred: bool,
 }
 #[derive(Debug, FromRow, Serialize, Deserialize)]
-pub struct WikiListItem {
+pub struct ArticleListItem {
     pub id: Uuid,
     pub title: String,
-    pub wiki_type: Json<WikiTypeResponse>,
+    pub article_type: Json<ArticleTypeResponse>,
     pub created_by: Json<Author>,
     pub last_edited_by: Json<Author>,
     pub is_confirmed: bool,
@@ -97,37 +97,37 @@ pub struct WikiListItem {
 }
 
 
-/// Поля сортировки для wiki-статей
+/// Поля сортировки для статей
 #[derive(Debug, Deserialize, Clone, Copy)]
 #[serde(rename_all = "snake_case")]
-pub enum WikiSortField {
+pub enum ArticleSortField {
     CreatedAt,
     UpdatedAt,
     StarsCount,
 }
 
-impl SortField for WikiSortField {
+impl SortField for ArticleSortField {
     fn as_sql_column(&self) -> &'static str {
         match self {
-            WikiSortField::CreatedAt => "wa.created_at",
-            WikiSortField::UpdatedAt => "wa.updated_at",
-            WikiSortField::StarsCount => "wa.stars_count",
+            ArticleSortField::CreatedAt => "wa.created_at",
+            ArticleSortField::UpdatedAt => "wa.updated_at",
+            ArticleSortField::StarsCount => "wa.stars_count",
         }
     }
 }
 
-impl Default for WikiSortField {
+impl Default for ArticleSortField {
     fn default() -> Self {
-        WikiSortField::CreatedAt
+        ArticleSortField::CreatedAt
     }
 }
 
 #[derive(Deserialize)]
-pub struct WikIArticlesParams {
+pub struct ArticleListParams {
     pub author_id: Option<String>,
 
     /// Фильтр по типу вики
-    pub wiki_type: Option<i32>,
+    pub article_type: Option<i32>,
 
     /// Фильтр по статусу подтверждения
     pub is_confirmed: Option<bool>,
@@ -137,7 +137,7 @@ pub struct WikIArticlesParams {
 
     /// Поле сортировки
     #[serde(default)]
-    pub sort_by: WikiSortField,
+    pub sort_by: ArticleSortField,
 
     /// Направление сортировки
     #[serde(default)]
@@ -149,16 +149,16 @@ pub struct WikIArticlesParams {
     #[serde(default = "default_limit")]
     pub limit: i64,
 }
-impl WikIArticlesParams {
+impl ArticleListParams {
     pub fn offset(&self) -> i64 {
         (self.page - 1) * self.limit
     }
 }
 
 #[derive(Debug, FromRow, Serialize)]
-pub struct CreateWikiStar {
+pub struct CreateArticleStar {
     pub id: Uuid,
-    pub wiki_id: Uuid,
+    pub article_id: Uuid,
     pub user_id: Uuid,
     pub created_at: i64,
     pub updated_at: i64,

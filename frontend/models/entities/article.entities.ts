@@ -1,13 +1,13 @@
 import type { IUser } from "./user.entities";
 
-export interface IWikiType {
+export interface IArticleType {
   id: number;
   title: string;
   created_at: number;
   updated_at: number;
 }
 
-export interface IWikiArticle {
+export interface IArticle {
   title: string;
   content: string;
   created_at: number;
@@ -16,10 +16,10 @@ export interface IWikiArticle {
   is_confirmed: boolean;
   last_edited_by: IUser;
   updated_at: number;
-  wiki_type: IWikiType;
+  article_type: IArticleType;
   stars_count: number;
   comment_count: number;
   is_starred: boolean;
 }
 
-export type IWikiArticleSimple = Omit<IWikiArticle, "content">;
+export type IArticleSimple = Omit<IArticle, "content">;

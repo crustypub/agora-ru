@@ -1,5 +1,5 @@
 <template>
-  <div class="wiki-article-container">
+  <div class="article-container">
     <!-- Загрузка / Ошибка -->
     <UCard v-if="!response?.data">
       <USkeleton class="h-8 w-3/4 mb-4" />
@@ -12,9 +12,9 @@
       <!-- Шапка статьи -->
       <UCard>
         <template #header>
-          <div class="wiki-article__meta-top">
+          <div class="article__meta-top">
             <UBadge color="primary" variant="subtle" size="md">
-              {{ response.data.wiki_type.title }}
+              {{ response.data.article_type.title }}
             </UBadge>
             <UBadge
               v-if="response.data.is_confirmed"
@@ -37,11 +37,11 @@
           </div>
         </template>
 
-        <div class="wiki-article__title-row">
-          <h1 class="wiki-article__title">{{ response.data.title }}</h1>
+        <div class="article__title-row">
+          <h1 class="article__title">{{ response.data.title }}</h1>
           
           <!-- Кнопки управления (только для автора) -->
-          <div v-if="isAuthor" class="wiki-article__actions">
+          <div v-if="isAuthor" class="article__actions">
             <UButton
               icon="material-symbols:edit-outline-rounded"
               color="primary"
@@ -65,7 +65,7 @@
 
         <template #footer>
           <!-- Информация об авторах -->
-          <div class="wiki-article__authors">
+          <div class="article__authors">
             <div class="author-card">
               <span class="author-card__label">Автор:</span>
               <div class="author-card__user">
@@ -112,16 +112,16 @@
       </UCard>
 
       <!-- Комментарии -->
-      <section class="wiki-article__comments">
-        <CommentSection v-if="articleIdStr" entity-type="wiki" :entity-id="articleIdStr" />
+      <section class="article__comments">
+        <CommentSection v-if="articleIdStr" entity-type="article" :entity-id="articleIdStr" />
       </section>
     </template>
 
     <!-- Модалка редактирования -->
-    <WikiArticleModal
+    <ArticleModal
       v-if="isAuthor"
       v-model="isEditModalOpen"
-      :wiki-types="wikiTypesResponse?.data"
+      :article-types="articleTypesResponse?.data"
       :article="response?.data"
       :submit="handleEditSubmit"
     />
@@ -144,9 +144,9 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { MdPreview } from 'md-editor-v3';
-import type { IWikiArticleResponse, IWikiTypesResponse } from '~/models/api/wiki.api';
+import type { IArticleResponse, IArticleTypesResponse } from '~/models/api/article.api';
 import CommentSection from '../comments/CommentSection.vue';
-import WikiArticleModal from './WikiArticleModal.vue';
+import ArticleModal from './ArticleModal.vue';
 import { useApi, useApiCall } from '~/composables/useApi';
 
 interface IProps {
@@ -162,10 +162,10 @@ const articleIdStr = computed(() => {
 });
 
 // Запрос статьи
-const { data: response, refresh } = await useApi<IWikiArticleResponse>(`/api/wiki/${articleIdStr.value}`);
+const { data: response, refresh } = await useApi<IArticleResponse>(`/api/articles/${articleIdStr.value}`);
 
 // Запрос типов (нужен для формы редактирования)
-const { data: wikiTypesResponse } = await useApi<IWikiTypesResponse>('/api/wiki_types');
+const { data: articleTypesResponse } = await useApi<IArticleTypesResponse>('/api/article_types');
 
 // Авторизованный пользователь
 const authUser = useAuthUser();
@@ -207,13 +207,13 @@ const confirmDelete = () => {
 const handleDeleteSubmit = async () => {
   isDeleting.value = true;
   try {
-    await useApiCall(`/api/wiki/${articleIdStr.value}`, {
+    await useApiCall(`/api/articles/${articleIdStr.value}`, {
       method: 'DELETE'
     });
     isDeleteModalOpen.value = false;
-    navigateTo('/wiki');
+    navigateTo('/articles');
   } catch (e) {
-    console.error('Failed to delete wiki article:', e);
+    console.error('Failed to delete article article:', e);
   } finally {
     isDeleting.value = false;
   }
@@ -221,7 +221,7 @@ const handleDeleteSubmit = async () => {
 </script>
 
 <style lang="scss" scoped>
-.wiki-article-container {
+.article-container {
   width: 100%;
   padding: 1rem 0 4rem;
   display: flex;
@@ -229,7 +229,7 @@ const handleDeleteSubmit = async () => {
   gap: 1.5rem;
 }
 
-.wiki-article {
+.article {
   &__back {
     align-self: flex-start;
   }
@@ -326,7 +326,7 @@ const handleDeleteSubmit = async () => {
 }
 
 @media (max-width: 768px) {
-  .wiki-article-container {
+  .article-container {
     padding: 1rem 1rem 4rem;
   }
 }

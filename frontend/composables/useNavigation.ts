@@ -20,10 +20,10 @@ export const useNavigation = () => {
             active: route.path.startsWith('/users'),
         },
         {
-            label: 'Wiki',
-            to: '/wiki',
+            label: 'Статьи',
+            to: '/articles',
             icon: 'material-symbols:book-ribbon-outline',
-            active: route.path.startsWith('/wiki'),
+            active: route.path.startsWith('/articles'),
         },
         {
             label: 'Объявления',
@@ -54,10 +54,10 @@ export const useNavigation = () => {
             active: route.path === '/',
         },
         {
-            label: 'Wiki',
-            to: '/wiki',
+            label: 'Статьи',
+            to: '/articles',
             icon: 'material-symbols:book-ribbon-outline',
-            active: route.path.startsWith('/wiki'),
+            active: route.path.startsWith('/articles'),
         },
         {
             label: 'Объявления',

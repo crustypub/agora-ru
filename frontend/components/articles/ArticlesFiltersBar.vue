@@ -10,11 +10,11 @@
   >
     <template #filters>
       <USelect
-        v-model="wikiTypeString"
-        :items="wikiTypeOptions"
+        v-model="articleTypeString"
+        :items="articleTypeOptions"
         value-key="value"
         size="sm"
-        class="wiki-filters__type-select"
+        class="article-filters__type-select"
       />
 
       <USelect
@@ -22,7 +22,7 @@
         :items="CONFIRMED_OPTIONS"
         value-key="value"
         size="sm"
-        class="wiki-filters__status-select"
+        class="article-filters__status-select"
       />
     </template>
   </UiListFiltersBar>
@@ -30,14 +30,14 @@
 
 <script setup lang="ts">
 import type { SortOrder, ISortOption } from '~/models/common/filters';
-import type { IWikiType } from '~/models/entities/wiki.entities';
+import type { IArticleType } from '~/models/entities/article.entities';
 import UiListFiltersBar from '~/components/ui/ListFiltersBar.vue';
 
 interface IProps {
-  wikiTypes?: IWikiType[];
+  articleTypes?: IArticleType[];
 }
 
-const { wikiTypes = [] } = defineProps<IProps>();
+const { articleTypes = [] } = defineProps<IProps>();
 
 const emit = defineEmits<{
   reset: [];
@@ -46,7 +46,7 @@ const emit = defineEmits<{
 const search = defineModel<string>('search', { default: '' });
 const sort_by = defineModel<string>('sortBy', { required: true });
 const sort_order = defineModel<SortOrder>('sortOrder', { required: true });
-const wikiTypeValue = defineModel<number | undefined>('wikiType', { default: undefined });
+const articleTypeValue = defineModel<number | undefined>('articleType', { default: undefined });
 const isConfirmedValue = defineModel<boolean | undefined>('isConfirmed', { default: undefined });
 
 const SORT_OPTIONS: ISortOption[] = [
@@ -55,16 +55,16 @@ const SORT_OPTIONS: ISortOption[] = [
   { label: 'По звёздам',         value: 'stars_count' },
 ];
 
-// ---- Wiki type: USelect работает со строками — конвертируем id в string ----
-const wikiTypeOptions = computed(() => [
+// ---- Article type: USelect работает со строками — конвертируем id в string ----
+const articleTypeOptions = computed(() => [
   { label: 'Все типы', value: 'all' },
-  ...wikiTypes.map(t => ({ label: t.title, value: String(t.id) })),
+  ...articleTypes.map(t => ({ label: t.title, value: String(t.id) })),
 ]);
 
-const wikiTypeString = computed({
-  get: () => wikiTypeValue.value !== undefined ? String(wikiTypeValue.value) : 'all',
+const articleTypeString = computed({
+  get: () => articleTypeValue.value !== undefined ? String(articleTypeValue.value) : 'all',
   set: (val: string) => {
-    wikiTypeValue.value = val === 'all' ? undefined : Number(val);
+    articleTypeValue.value = val === 'all' ? undefined : Number(val);
   },
 });
 
@@ -90,13 +90,13 @@ const hasActiveFilters = computed(() =>
   !!search.value ||
   sort_by.value !== 'created_at' ||
   sort_order.value !== 'desc' ||
-  wikiTypeValue.value !== undefined ||
+  articleTypeValue.value !== undefined ||
   isConfirmedValue.value !== undefined
 );
 </script>
 
 <style lang="scss" scoped>
-.wiki-filters {
+.article-filters {
   &__type-select {
     min-width: 130px;
   }

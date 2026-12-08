@@ -4,7 +4,7 @@
 
     <!-- Скелетон на время загрузки -->
     <div class="userlist-container__content" v-if="pending">
-      <!-- <WikiArticleListItemSkeleton v-for="i in skeletonCount" :key="i" /> -->
+      <!-- <ArticleListItemSkeleton v-for="i in skeletonCount" :key="i" /> -->
     </div>
 
     <!-- Список статей -->

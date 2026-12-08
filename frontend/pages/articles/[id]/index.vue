@@ -1,17 +1,17 @@
 <template>
   <div class="page-container">
-    <WikiArticlePage :article-id="id"/>
+    <ArticlePage :article-id="id"/>
   </div>
 </template>
 
 <script setup lang="ts">
-import WikiArticlePage from '~/components/wiki/WikiArticlePage.vue';
+import ArticlePage from '~/components/articles/ArticlePage.vue';
 
 const route = useRoute()
 const id = route.params.id
 
 useHead({
-  title: 'Agora RU — Wiki',
+  title: 'Agora RU — Статьи',
 })
 </script>
 

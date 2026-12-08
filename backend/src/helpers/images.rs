@@ -45,11 +45,11 @@ pub fn resize_and_encode_webp(bytes: &[u8], width: u32, height: u32) -> Result<V
     Ok(webp_bytes)
 }
 
-/// Extracts all S3 object keys for wiki article media from a markdown content.
-pub fn extract_wiki_image_keys(content: &str) -> Vec<String> {
+/// Extracts all S3 object keys for article media from a markdown content.
+pub fn extract_article_image_keys(content: &str) -> Vec<String> {
     let mut keys = Vec::new();
-    let bucket_name = std::env::var("MINIO_BUCKET_WIKI_MEDIA")
-        .expect("MINIO_BUCKET_WIKI_MEDIA must be set");
+    let bucket_name = std::env::var("MINIO_BUCKET_ARTICLE_MEDIA")
+        .expect("MINIO_BUCKET_ARTICLE_MEDIA must be set");
     let pattern = format!("{}/", bucket_name);
     let mut search_idx = 0;
     while let Some(start_idx) = content[search_idx..].find(&pattern) {
@@ -73,11 +73,11 @@ pub async fn cleanup_unused_images(
     new_content: &str,
     s3_client: &aws_sdk_s3::Client,
 ) {
-    let old_keys = extract_wiki_image_keys(old_content);
-    let new_keys = extract_wiki_image_keys(new_content);
+    let old_keys = extract_article_image_keys(old_content);
+    let new_keys = extract_article_image_keys(new_content);
 
-    let bucket_name = std::env::var("MINIO_BUCKET_WIKI_MEDIA")
-        .expect("MINIO_BUCKET_WIKI_MEDIA must be set");
+    let bucket_name = std::env::var("MINIO_BUCKET_ARTICLE_MEDIA")
+        .expect("MINIO_BUCKET_ARTICLE_MEDIA must be set");
     for key in old_keys {
         if !new_keys.contains(&key) {
             let _ = s3_client.delete_object()
@@ -94,9 +94,9 @@ pub async fn delete_all_images(
     content: &str,
     s3_client: &aws_sdk_s3::Client,
 ) {
-    let keys = extract_wiki_image_keys(content);
-    let bucket_name = std::env::var("MINIO_BUCKET_WIKI_MEDIA")
-        .expect("MINIO_BUCKET_WIKI_MEDIA must be set");
+    let keys = extract_article_image_keys(content);
+    let bucket_name = std::env::var("MINIO_BUCKET_ARTICLE_MEDIA")
+        .expect("MINIO_BUCKET_ARTICLE_MEDIA must be set");
     for key in keys {
         let _ = s3_client.delete_object()
             .bucket(&bucket_name)

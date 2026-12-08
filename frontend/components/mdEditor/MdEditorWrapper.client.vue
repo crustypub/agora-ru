@@ -33,16 +33,16 @@ import 'md-editor-v3/lib/style.css';
 import { date, z } from 'zod';
 import { useApiCall } from '~/composables/useApi';
 import { useNotify } from '~/composables/useNotify';
-import type { IWikiType } from '~/models/entities/wiki.entities';
+import type { IArticleType } from '~/models/entities/article.entities';
 
 interface IProps {
-  wikiTypes: IWikiType[] | undefined;
+  articleTypes: IArticleType[] | undefined;
   closeModal: () => void;
   submit: () => void;
-  article?: any; // Используем any или IWikiArticle
+  article?: any; // Используем any или IArticle
 }
 
-const { wikiTypes, closeModal, submit, article } = defineProps<IProps>();
+const { articleTypes, closeModal, submit, article } = defineProps<IProps>();
 
 
 const schema = z.object({
@@ -54,13 +54,13 @@ const schema = z.object({
 type ArticleFormState = z.output<typeof schema>;
 
 const state = reactive({
-  type: article?.wiki_type?.id ?? undefined as number | undefined,
+  type: article?.article_type?.id ?? undefined as number | undefined,
   title: article?.title ?? '',
   content: article?.content ?? '',
 });
 
 const typeOptions = computed(() =>
-  (wikiTypes ?? []).map((t) => ({ value: t.id, label: t.title }))
+  (articleTypes ?? []).map((t) => ({ value: t.id, label: t.title }))
 );
 
 // На мобильных — только самые нужные кнопки, чтобы каждая была крупнее
@@ -110,7 +110,7 @@ const handleUploadImg = async (
     try {
       const form = new FormData();
       form.append('file', file);
-      const response = await useApiCall<{ url: string }>('/api/wiki/image', {
+      const response = await useApiCall<{ url: string }>('/api/articles/image', {
         method: 'POST',
         body: form,
       });
@@ -137,16 +137,16 @@ async function handleSubmit(event: { data: ArticleFormState }) {
     const requestData = {
       title: event?.data?.title,
       content: event?.data?.content,
-      wiki_type_id: event?.data?.type,
+      article_type_id: event?.data?.type,
     }
     
     if (article) {
-      await useApiCall(`/api/wiki/${article.id}`, {
+      await useApiCall(`/api/articles/${article.id}`, {
         method: 'PATCH',
         body: requestData,
       })
     } else {
-      await useApiCall('/api/wiki', {
+      await useApiCall('/api/articles', {
         method: 'POST',
         body: requestData,
       })

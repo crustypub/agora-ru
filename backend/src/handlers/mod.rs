@@ -1,6 +1,6 @@
 pub mod auth;
 pub mod post;
-pub mod wiki;
+pub mod article;
 pub mod comment;
 pub mod user;
 pub mod chats_ws;

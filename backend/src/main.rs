@@ -11,11 +11,11 @@ use db::setup::setup_db;
 use handlers::{
     auth::{telegram_auth, telegram_auth_request, telegram_auth_check, telegram_logout, auth_me},
     post::{create_post, get_posts, post_rating_update},
-    wiki::{create_wiki_article, get_wiki_article, get_wiki_types, update_wiki_article, delete_wiki_article},
+    article::{create_article, get_article, get_article_types, update_article, delete_article},
 };
 use models::app::AppState;
 
-use crate::{handlers::{chats::get_rooms, user::{get_user_by_id_handler, delete_avatar, get_users, update_user_info, upload_avatar}, wiki::{add_star_to_wiki, get_wiki_articles, remove_star_from_wiki, upload_wiki_article_images}}, models::chat::ChatServerState};
+use crate::{handlers::{chats::get_rooms, user::{get_user_by_id_handler, delete_avatar, get_users, update_user_info, upload_avatar}, article::{add_star_to_article, get_articles, remove_star_from_article, upload_article_images}}, models::chat::ChatServerState};
 use crate::handlers::comment::{create_comment, delete_comment, edit_comment, get_comments};
 use crate::handlers::chats_ws::chat_ws_route;
 use crate::handlers::chats::{create_room, add_member, remove_member, delete_message, get_room_messages, upload_file, parse_link};
@@ -92,15 +92,15 @@ async fn main() -> std::io::Result<()> {
                 .service(get_posts)
                 .service(create_post)
                 .service(post_rating_update)
-                .service(get_wiki_types)
-                .service(create_wiki_article)
-                .service(get_wiki_article)
-                .service(get_wiki_articles)
-                .service(add_star_to_wiki)
-                .service(remove_star_from_wiki)
-                .service(update_wiki_article)
-                .service(upload_wiki_article_images)
-                .service(delete_wiki_article)
+                .service(get_article_types)
+                .service(create_article)
+                .service(get_article)
+                .service(get_articles)
+                .service(add_star_to_article)
+                .service(remove_star_from_article)
+                .service(update_article)
+                .service(upload_article_images)
+                .service(delete_article)
                 .service(get_comments)
                 .service(create_comment)
                 .service(edit_comment)

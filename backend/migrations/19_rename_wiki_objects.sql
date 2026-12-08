@@ -1,0 +1,22 @@
+ALTER INDEX idx_wiki_articles_created_at RENAME TO idx_articles_created_at;
+ALTER INDEX idx_wiki_articles_created_by RENAME TO idx_articles_created_by;
+ALTER INDEX idx_wiki_articles_wiki_type_id RENAME TO idx_articles_article_type_id;
+ALTER INDEX idx_wiki_stars_user_id RENAME TO idx_article_stars_user_id;
+ALTER INDEX idx_wiki_stars_wiki_id RENAME TO idx_article_stars_article_id;
+ALTER INDEX uq_wiki_star_per_user RENAME TO uq_article_star_per_user;
+ALTER INDEX wiki_articles_pkey RENAME TO articles_pkey;
+ALTER INDEX wiki_stars_pkey RENAME TO article_stars_pkey;
+ALTER INDEX wiki_types_pkey RENAME TO article_types_pkey;
+ALTER INDEX wiki_types_title_key RENAME TO article_types_title_key;
+
+ALTER TABLE articles RENAME CONSTRAINT wiki_articles_created_by_fkey TO articles_created_by_fkey;
+ALTER TABLE articles RENAME CONSTRAINT wiki_articles_last_edited_by_fkey TO articles_last_edited_by_fkey;
+ALTER TABLE articles RENAME CONSTRAINT wiki_articles_wiki_type_id_fkey TO articles_article_type_id_fkey;
+ALTER TABLE article_stars RENAME CONSTRAINT wiki_stars_user_id_fkey TO article_stars_user_id_fkey;
+ALTER TABLE article_stars RENAME CONSTRAINT wiki_stars_wiki_id_fkey TO article_stars_article_id_fkey;
+
+ALTER TRIGGER update_wiki_articles_updated_at ON articles RENAME TO update_articles_updated_at;
+ALTER TRIGGER update_wiki_stars_updated_at ON article_stars RENAME TO update_article_stars_updated_at;
+ALTER TRIGGER update_wiki_types_updated_at ON article_types RENAME TO update_article_types_updated_at;
+
+ALTER SEQUENCE wiki_types_id_seq RENAME TO article_types_id_seq;

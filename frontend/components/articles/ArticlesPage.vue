@@ -1,13 +1,13 @@
 <template>
-  <WikiArticleModal
-    :wiki-types="wiki_types_response?.data"
-    v-model="isOpenWikiCreateModal"
+  <ArticleModal
+    :article-types="article_types_response?.data"
+    v-model="isOpenArticleCreateModal"
     :submit="onArticleCreated"
   />
 
-  <div class="wiki-container">
+  <div class="articles-container">
     <!-- Кнопка создания -->
-    <div class="wiki-create">
+    <div class="article-create">
       <ClientOnly>
         <UButton
           icon="material-symbols:add-circle-outline-rounded"
@@ -22,24 +22,24 @@
     </div>
 
     <!-- Панель фильтров и сортировки -->
-    <WikiFiltersBar
+    <ArticlesFiltersBar
       v-model:search="search"
       v-model:sort-by="sort_by"
       v-model:sort-order="sort_order"
-      v-model:wiki-type="extra.wiki_type"
+      v-model:article-type="extra.article_type"
       v-model:is-confirmed="extra.is_confirmed"
-      :wiki-types="wiki_types_response?.data"
+      :article-types="article_types_response?.data"
       @reset="resetFilters"
     />
 
     <!-- Скелетон на время загрузки -->
-    <div class="wiki-container__content" v-if="pending">
-      <WikiArticleListItemSkeleton v-for="i in skeletonCount" :key="i" />
+    <div class="articles-container__content" v-if="pending">
+      <ArticleListItemSkeleton v-for="i in skeletonCount" :key="i" />
     </div>
 
     <!-- Список статей -->
-    <div class="wiki-container__content" v-else-if="response?.data?.length">
-      <WikiArticleListItem
+    <div class="articles-container__content" v-else-if="response?.data?.length">
+      <ArticleListItem
         v-for="article in response.data"
         :key="article.id"
         :data="article"
@@ -47,10 +47,10 @@
     </div>
 
     <!-- Пустое состояние -->
-    <UCard v-else-if="!pending" class="wiki-container__empty-card">
-      <div class="wiki-container__empty">
-        <UIcon name="material-symbols:article-outline-rounded" class="wiki-container__empty-icon" />
-        <p class="wiki-container__empty-text">Статьи не найдены</p>
+    <UCard v-else-if="!pending" class="articles-container__empty-card">
+      <div class="articles-container__empty">
+        <UIcon name="material-symbols:article-outline-rounded" class="articles-container__empty-icon" />
+        <p class="articles-container__empty-text">Статьи не найдены</p>
         <UButton
           v-if="hasActiveFilters"
           variant="ghost"
@@ -63,7 +63,7 @@
     </UCard>
 
     <!-- Пагинация -->
-    <div class="wiki-container__pagination">
+    <div class="articles-container__pagination">
       <UPagination
         v-if="paginationValue"
         v-model:page="page"
@@ -75,12 +75,12 @@
 </template>
 
 <script setup lang="ts">
-import type { IWikiResponse, IWikiTypesResponse } from '~/models/api/wiki.api';
+import type { IArticlesResponse, IArticleTypesResponse } from '~/models/api/article.api';
 import type { IPaginationValue } from '~/models/api/meta.api';
-import WikiArticleListItem from './WikiArticleListItem.vue';
-import WikiArticleListItemSkeleton from './WikiArticleListItemSkeleton.vue';
-import WikiArticleModal from './WikiArticleModal.vue';
-import WikiFiltersBar from './WikiFiltersBar.vue';
+import ArticleListItem from './ArticleListItem.vue';
+import ArticleListItemSkeleton from './ArticleListItemSkeleton.vue';
+import ArticleModal from './ArticleModal.vue';
+import ArticlesFiltersBar from './ArticlesFiltersBar.vue';
 
 const {
   page,
@@ -93,7 +93,7 @@ const {
   resetFilters,
 } = useListFilters(
   {
-    wiki_type:    undefined as number | undefined,
+    article_type:    undefined as number | undefined,
     is_confirmed: undefined as boolean | undefined,
   },
   {
@@ -101,14 +101,14 @@ const {
     defaultSortOrder: 'desc',
     syncUrl: true,
     extraFromUrl: (q) => ({
-      wiki_type:    q.wiki_type    ? Number(q.wiki_type) : undefined,
+      article_type:    q.article_type    ? Number(q.article_type) : undefined,
       is_confirmed: q.is_confirmed === 'true'  ? true
                   : q.is_confirmed === 'false' ? false
                   : undefined,
     }),
     extraToUrl: (extra) => {
       const out: Record<string, string> = {};
-      if (extra.wiki_type    !== undefined) out.wiki_type    = String(extra.wiki_type);
+      if (extra.article_type    !== undefined) out.article_type    = String(extra.article_type);
       if (extra.is_confirmed !== undefined) out.is_confirmed = String(extra.is_confirmed);
       return out;
     },
@@ -116,11 +116,11 @@ const {
 );
 
 
-const { data: response, refresh, pending } = await useApi<IWikiResponse>('/api/wiki_articles', {
+const { data: response, refresh, pending } = await useApi<IArticlesResponse>('/api/articles', {
   query: params,
 });
 
-const { data: wiki_types_response } = await useApi<IWikiTypesResponse>('/api/wiki_types');
+const { data: article_types_response } = await useApi<IArticleTypesResponse>('/api/article_types');
 
 // ---- Пагинация ----
 const paginationValue = computed<IPaginationValue | null>(() => {
@@ -141,13 +141,13 @@ const hasActiveFilters = computed(() =>
   !!search.value ||
   sort_by.value !== 'created_at' ||
   sort_order.value !== 'desc' ||
-  extra.wiki_type !== undefined ||
+  extra.article_type !== undefined ||
   extra.is_confirmed !== undefined
 );
 
-const isOpenWikiCreateModal = ref(false);
+const isOpenArticleCreateModal = ref(false);
 const openModal = ():void => {
-  isOpenWikiCreateModal.value = true
+  isOpenArticleCreateModal.value = true
 };
 
 function onArticleCreated() {
@@ -157,14 +157,14 @@ function onArticleCreated() {
 </script>
 
 <style lang="scss" scoped>
-.wiki-container {
+.articles-container {
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   row-gap: 1rem;
 
-  .wiki-create {
+  .article-create {
     width: 100%;
     min-height: 42px;
     height: auto;

@@ -2,7 +2,7 @@
     <UCard class="article-card" @click="navigateToArticle" :ui="{ root: 'cursor-pointer transition-all duration-200 hover:border-[var(--ui-primary)] hover:shadow-md' }">
         <template #header>
             <div class="article-card__top">
-                <NuxtLink :to="`/wiki/${data.id}`" class="article-card__link" @click.stop>{{ data.title }}</NuxtLink>
+                <NuxtLink :to="`/articles/${data.id}`" class="article-card__link" @click.stop>{{ data.title }}</NuxtLink>
                 <div class="article-card__stats">
                     <UButton 
                         :icon="isStarred ? 'line-md:star-filled' : 'line-md:star'" 
@@ -58,11 +58,11 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import type { IWikiArticleSimple } from '~/models/entities/wiki.entities';
+import type { IArticleSimple } from '~/models/entities/article.entities';
 import { useApiCall } from '~/composables/useApi';
 
 interface IProps {
-    data: IWikiArticleSimple
+    data: IArticleSimple
 }
 
 const props = defineProps<IProps>();
@@ -76,11 +76,11 @@ watch(() => props.data, (newVal) => {
 }, { deep: true });
 
 const navigateToArticle = () => {
-    navigateTo(`/wiki/${props.data.id}`);
+    navigateTo(`/articles/${props.data.id}`);
 };
 
 const navigateToComments = () => {
-    navigateTo(`/wiki/${props.data.id}#comments`);
+    navigateTo(`/articles/${props.data.id}#comments`);
 };
 
 const toggleStar = async () => {
@@ -92,9 +92,9 @@ const toggleStar = async () => {
 
     try {
         if (previousIsStarred) {
-            await useApiCall(`/api/wiki/${props.data.id}/star`, { method: 'DELETE' });
+            await useApiCall(`/api/articles/${props.data.id}/star`, { method: 'DELETE' });
         } else {
-            await useApiCall(`/api/wiki/${props.data.id}/star`, { method: 'PATCH' });
+            await useApiCall(`/api/articles/${props.data.id}/star`, { method: 'PATCH' });
         }
     } catch (e) {
         isStarred.value = previousIsStarred;
