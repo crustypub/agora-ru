@@ -1,6 +1,6 @@
 use actix_multipart::Multipart;
 use futures_util::StreamExt;
-use image::ImageFormat;
+use image::{metadata::Orientation, DynamicImage, ImageDecoder, ImageFormat, ImageReader};
 use std::io::Cursor;
 
 /// Reads the first file from a multipart payload, enforcing a maximum file size limit.
@@ -34,8 +34,15 @@ pub async fn read_first_file(mut payload: Multipart, max_size: usize) -> Result<
 // shortcut: lossless WebP, size is cut only by downscaling; upgrade with a lossy encoder (webp crate, quality ~80) if files stay too big
 /// Decodes an image, shrinks it to fit the box keeping aspect ratio (never enlarges), and encodes it to WebP.
 pub fn resize_and_encode_webp(bytes: &[u8], width: u32, height: u32) -> Result<Vec<u8>, &'static str> {
-    let img = image::load_from_memory(bytes)
-        .map_err(|_| "Invalid image format. Supported formats: JPEG, PNG, WebP, GIF, BMP")?;
+    let invalid = "Invalid image format. Supported formats: JPEG, PNG, WebP, GIF, BMP";
+    let mut decoder = ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()
+        .and_then(|reader| reader.into_decoder().ok())
+        .ok_or(invalid)?;
+    let orientation = decoder.orientation().unwrap_or(Orientation::NoTransforms);
+    let mut img = DynamicImage::from_decoder(decoder).map_err(|_| invalid)?;
+    img.apply_orientation(orientation);
 
     let resized = if img.width() <= width && img.height() <= height { img } else { img.thumbnail(width, height) };
 
